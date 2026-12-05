@@ -17,6 +17,9 @@ CSWSCreatureStats::GetSkillRankFn CSWSCreatureStats::getSkillRank = nullptr;
 CSWSCreatureStats::SetSkillRankFn CSWSCreatureStats::setSkillRank = nullptr;
 CSWSCreatureStats::SetMovementRateFn CSWSCreatureStats::setMovementRate = nullptr;
 CSWSCreatureStats::GetClassFn CSWSCreatureStats::getClass = nullptr;
+CSWSCreatureStats::GetLevelFn CSWSCreatureStats::getLevel = nullptr;
+CSWSCreatureStats::GetLevelStatsFn CSWSCreatureStats::getLevelStats = nullptr;
+CSWSCreatureStats::LevelDownFn CSWSCreatureStats::levelDown = nullptr;
 bool CSWSCreatureStats::functionsInitialized = false;
 bool CSWSCreatureStats::offsetsInitialized = false;
 
@@ -27,6 +30,7 @@ int CSWSCreatureStats::offsetINTBase = -1;
 int CSWSCreatureStats::offsetWISBase = -1;
 int CSWSCreatureStats::offsetCHABase = -1;
 int CSWSCreatureStats::offsetClassCount = -1;
+int CSWSCreatureStats::offsetLevelStats = -1;
 
 void CSWSCreatureStats::InitializeFunctions() {
     if (functionsInitialized) {
@@ -84,6 +88,15 @@ void CSWSCreatureStats::InitializeFunctions() {
         getClass = reinterpret_cast<GetClassFn>(
             GameVersion::GetFunctionAddress("CSWSCreatureStats", "GetClass")
         );
+        getLevel = reinterpret_cast<GetLevelFn>(
+            GameVersion::GetFunctionAddress("CSWSCreatureStats", "GetLevel")
+        );
+        getLevelStats = reinterpret_cast<GetLevelStatsFn>(
+            GameVersion::GetFunctionAddress("CSWSCreatureStats", "GetLevelStats")
+        );
+        levelDown = reinterpret_cast<LevelDownFn>(
+            GameVersion::GetFunctionAddress("CSWSCreatureStats", "LevelDown")
+        );
     }
     catch (const GameVersionException& e) {
         debugLog("[CCreatureStats] ERROR: %s\n", e.what());
@@ -111,6 +124,7 @@ void CSWSCreatureStats::InitializeOffsets() {
         offsetWISBase = GameVersion::GetOffset("CSWSCreatureStats", "WISBase");
         offsetCHABase = GameVersion::GetOffset("CSWSCreatureStats", "CHABase");
         offsetClassCount = GameVersion::GetOffset("CSWSCreatureStats", "ClassCount");
+        offsetLevelStats = GameVersion::GetOffset("CSWSCreatureStats", "level_stats");
 
         offsetsInitialized = true;
     }
@@ -286,4 +300,33 @@ BYTE CSWSCreatureStats::GetClassCount() {
         return 0;
     }
     return *((BYTE*)objectPtr + offsetClassCount);
+}
+
+BYTE CSWSCreatureStats::GetLevel(int includeNegative) {
+    if (!objectPtr || !getLevel) {
+        return 0;
+    }
+    return getLevel(objectPtr, includeNegative);
+}
+
+void* CSWSCreatureStats::GetLevelStats(BYTE index) {
+    if (!objectPtr || !getLevelStats) {
+        return nullptr;
+    }
+    return getLevelStats(objectPtr, index);
+}
+
+int CSWSCreatureStats::GetLevelStatsCount() {
+    if (!objectPtr || offsetLevelStats < 0) {
+        return 0;
+    }
+    // level_stats is a CExoArrayList<CSWLevelStats*>: { data, size, capacity }
+    return *(int*)((BYTE*)objectPtr + offsetLevelStats + 4);
+}
+
+void CSWSCreatureStats::LevelDown(void* levelStats) {
+    if (!objectPtr || !levelDown || !levelStats) {
+        return;
+    }
+    levelDown(objectPtr, levelStats);
 }

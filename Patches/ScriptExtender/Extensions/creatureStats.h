@@ -29,6 +29,14 @@ VirtualMachineReturnTypes __stdcall ExecuteCommandGetSkillRankBase(DWORD routine
 
 const int RespecCreatureIndex = 804;
 VirtualMachineReturnTypes __stdcall ExecuteCommandRespecCreature(DWORD routine, int paramCount);
+// Equipment slots a player can fill, INVENTORY_SLOT_HEAD (0) to INVENTORY_SLOT_LEFTWEAPON2 (13) in
+// nwscript.nss; slots above them are the creature's own claws and hide. The engine names a slot by
+// its bit, 1 << slot.
+const int RespecWornSlots = 14;
+// RespecCreature's result while anything is still worn: the creature is left as it was
+const int RespecStillEquipped = -2;
+// RespecCreature's result when nothing could be done
+const int RespecFailed = -1;
 
 inline void* getServerCreatureStats(void* serverCreature) {
 	return *(void**)((char*)serverCreature + 0xa74);

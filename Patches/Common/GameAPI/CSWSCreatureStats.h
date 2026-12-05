@@ -37,6 +37,14 @@ public:
     void* GetClass(BYTE classIndex);
     BYTE GetClassCount();
 
+    // The creature's level; includeNegative counts levels still owed to negative levels
+    BYTE GetLevel(int includeNegative);
+    // The level records (CSWLevelStats*), one per level gained, oldest first
+    void* GetLevelStats(BYTE index);
+    int GetLevelStatsCount();
+    // Undoes the level whose record is given: its class level, feats, skills, powers and hit points
+    void LevelDown(void* levelStats);
+
     // Override virtual methods from GameAPIObject
     void InitializeFunctions() override;
     void InitializeOffsets() override;
@@ -58,6 +66,9 @@ private:
     typedef void (__thiscall* SetSkillRankFn)(void* thisPtr, BYTE skill, BYTE rank);
     typedef void (__thiscall* SetMovementRateFn)(void* thisPtr, int movementRate);
     typedef void* (__thiscall* GetClassFn)(void* thisPtr, BYTE classIndex);
+    typedef BYTE (__thiscall* GetLevelFn)(void* thisPtr, int includeNegative);
+    typedef void* (__thiscall* GetLevelStatsFn)(void* thisPtr, BYTE index);
+    typedef void (__thiscall* LevelDownFn)(void* thisPtr, void* levelStats);
 
     static HasFeatFn hasFeat;
     static AddFeatFn addFeat;
@@ -74,6 +85,9 @@ private:
     static SetSkillRankFn setSkillRank;
     static SetMovementRateFn setMovementRate;
     static GetClassFn getClass;
+    static GetLevelFn getLevel;
+    static GetLevelStatsFn getLevelStats;
+    static LevelDownFn levelDown;
 
     static bool functionsInitialized;
     static bool offsetsInitialized;
@@ -85,4 +99,5 @@ private:
     static int offsetWISBase;
     static int offsetCHABase;
     static int offsetClassCount;
+    static int offsetLevelStats;
 };
