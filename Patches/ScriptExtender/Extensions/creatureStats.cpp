@@ -1,4 +1,5 @@
 #include "creatureStats.h"
+#include "GameAPI/CSWInventory.h"
 
 VirtualMachineReturnTypes __stdcall ExecuteCommandGetFeatAcquired(DWORD routine, int paramCount)
 {
@@ -375,6 +376,77 @@ VirtualMachineReturnTypes __stdcall ExecuteCommandGetSkillRankBase(DWORD routine
 	}
 
 	delete server;
+	delete vm;
+	return SUCCESS;
+}
+
+
+// true when the creature wears anything in a slot a player can fill (or when it can't be told,
+// so that an item is never lost)
+static bool WearsAnything(CSWSCreature* creature)
+{
+	CSWInventory* inventory = creature->GetInventory();
+	if (!inventory) return true;
+	bool worn = !inventory->GetPtr();
+	for (int slot = 0; slot < RespecWornSlots && !worn; slot++) {
+		if (inventory->GetItemInSlot(1 << slot)) worn = true;
+	}
+	delete inventory;
+	return worn;
+}
+
+VirtualMachineReturnTypes __stdcall ExecuteCommandRespecCreature(DWORD routine, int paramCount)
+{
+	debugLog("[ScriptExtender] Running RespecCreature");
+
+	CVirtualMachine* vm = CVirtualMachine::GetInstance();
+	if (!vm) return COMMAND_PARAM_ERROR;
+
+	DWORD creature;
+	if (!vm->StackPopObject(&creature)) {
+		delete vm;
+		return COMMAND_PARAM_ERROR;
+	}
+
+	int outcome = RespecFailed;
+	CServerExoApp* server = CServerExoApp::GetInstance();
+	if (server) {
+		CSWSCreature* serverCreature = server->GetCreatureByGameObjectID(creature);
+		if (serverCreature) {
+			CSWSCreatureStats* stats = serverCreature->GetCreatureStats();
+			if (WearsAnything(serverCreature)) {
+				// an item the creature could no longer use after a feat came off would be lost
+				outcome = RespecStillEquipped;
+				debugLog("[ScriptExtender] RespecCreature: still wearing something, nothing done");
+			}
+			else if (stats && stats->GetPtr()) {
+				int before = stats->GetLevel(0);
+				int records = stats->GetLevelStatsCount();
+				// last level first, down to the first, which is never removed;
+				// only levels the engine has a record of, and stop if one won't come off
+				while (stats->GetLevel(0) > 1 && records > 1) {
+					void* last = stats->GetLevelStats((BYTE)(records - 1));
+					if (!last) break;
+					stats->LevelDown(last);
+					int left = stats->GetLevelStatsCount();
+					if (left >= records) break;
+					records = left;
+				}
+				int after = stats->GetLevel(0);
+				if (after < before) outcome = after;
+				debugLog("[ScriptExtender] RespecCreature: level %d -> %d", before, after);
+			}
+			if (stats) delete stats;
+			delete serverCreature;
+		}
+		delete server;
+	}
+
+	if (!vm->StackPushInteger(outcome)) {
+		delete vm;
+		return COMMAND_RETURN_ERROR;
+	}
+
 	delete vm;
 	return SUCCESS;
 }
