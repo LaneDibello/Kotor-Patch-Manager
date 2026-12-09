@@ -37,6 +37,13 @@ Conversely, for patching **the Windows game under Wine/Proton:** Because a nativ
 
 **Windows users** can also select the proxy mode by utilizing the "Options" menu.
 
+### Patches Hosted Elsewhere
+Some patches are built and released outside this repository. A `.kpatch` from elsewhere installs the same way: put it in your "Patches" folder and it appears in the launcher with the others. These patches are maintained by their authors, so report problems with them to their own repositories.
+
+| Patch | Game | What it does | Download | Source |
+| --- | --- | --- | --- | --- |
+| KOTOR 1 Native Controller Mod + Xbox HUD (`kmrp-controller`) | KOTOR 1 for Windows: GOG, Steam and CD 1.03 | Native controller support for the original interface: Xbox, PlayStation, Switch and Steam Deck controllers in the game and every menu, with matching button prompts, rumble, a Controller Layout screen in Options and an optional HUD laid out like the original Xbox version's. Conflicts with Expanded Keyboard Control. | [KMRP releases](https://github.com/RayesDiyab/KMRP-KOTOR-Modern-Restoration-Patch/releases/latest) | [KMRP](https://github.com/RayesDiyab/KMRP-KOTOR-Modern-Restoration-Patch/tree/master/src/controller-native) (GPL-3.0) |
+
 ## Release Contents / Advanced Usage
 The release contains:
 - `bin/`
