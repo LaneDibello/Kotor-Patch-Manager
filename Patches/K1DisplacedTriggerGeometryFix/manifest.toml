@@ -1,0 +1,11 @@
+[patch]
+id = "k1-displaced-trigger-geometry-fix"
+name = "K1 Displaced Trigger Geometry Fix"
+version = "1.0.0"
+author = "Salk (with ChatGPT and Codex assistance)"
+description = "Fixes an original game bug that can cause polygonal triggers to activate even when a character is far outside their boundaries, potentially resulting in unexpected encounters or party relocations."
+requires = []
+conflicts = []
+
+[patch.supported_versions]
+kotor1_cdcrack_103 = "761F9466F456A83909036BAEBB5C43167D722387BE66E54617BA20A8C49E9886"
