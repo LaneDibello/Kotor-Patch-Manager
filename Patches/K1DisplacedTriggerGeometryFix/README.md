@@ -24,8 +24,6 @@ When the character’s X coordinate matches a vertex, the original crossing test
 
 Enable this patch in KotOR Patch Manager and apply. There are no options, additional files, DLLs or dependencies. Disable it and reapply to remove it. Only one version of this patch should be enabled. Check any other mod changing the same containment function for compatibility.
 
-The reviewed versions of K1 Revised Mines (0.13.1), K1 Improved Companion Movement (0.1.0) and K1 Improved Creature Pathfinding (0.3.3) use separate hook locations. Static checks found no conflicts with this fix. None of those patches is required.
-
 The supported executable is identified by its original SHA-256 digest. Check the fingerprint even if the game reports version 1.03. Other executable builds are unverified.
 
 ```text
