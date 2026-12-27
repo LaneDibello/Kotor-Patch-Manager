@@ -3866,6 +3866,167 @@ extern "C" void scaleLoadedTextureMetadata(void* texture) {
 }
 
 /*
+  Hook_WrapStrings:
+  Replaces CAurGUIStringInternal::WrapStrings (0x1001bc644) with floating-point line width
+  accumulation matching CAurGUIStringInternal::Draw (0x1001bd0ff).
+  Vanilla WrapStrings truncates every character's pixel advance via (int)(exact_px + 0.25f)
+  and sums integers. At non-integer FontScale values (e.g. 1.034x on 16" MacBook Pro at
+  1728x1117), almost every glyph's scaled width has fractional part < 0.75, so every
+  character is floored back to its 1.0x width while Draw renders at full floating-point
+  advance—causing long lines to overflow past listbox borders and behind scrollbars.
+*/
+extern "C" void Hook_WrapStrings(void* selfPtr, intptr_t maxWidthRaw) {
+    if (!selfPtr || !is_readable(selfPtr)) return;
+    char* s = static_cast<char*>(selfPtr);
+    if (*(int32_t*)(s + 0x08) == 0 && *(int32_t*)(s + 0x10) == 0) return;
+
+    void* fontTex = *(void**)(s + 0x20);
+    if (!fontTex || !is_readable(fontTex)) return;
+    void** vtbl = *(void***)fontTex;
+    if (!vtbl || !is_readable(vtbl)) return;
+
+    using GetFontInfoFn = void* (*)(void*);
+    char* fontInfo = static_cast<char*>(reinterpret_cast<GetFontInfoFn>(vtbl[0x78 / 8])(fontTex));
+    if (!fontInfo || !is_readable(fontInfo)) return;
+
+    // Reset m_lineWidths (+0x38, count +0x40) and m_lineLengths (+0x48, count +0x50)
+    *(int32_t*)(s + 0x40) = 0;
+    *(int32_t*)(s + 0x50) = 0;
+
+    const char* text = *(const char**)(s + 0x18);
+    if (!text || !is_readable(text)) return;
+
+    const float* ul = *(const float**)(fontInfo + 0x18);
+    const float* lr = *(const float**)(fontInfo + 0x28);
+    if (!ul || !lr) return;
+
+    const float texW = *(float*)(fontInfo + 0x0c);
+    const float spacingR = *(float*)(fontInfo + 0x10);
+    const float scale = *(float*)(s + 0x58);
+
+    int32_t maxWidth = (int32_t)maxWidthRaw;
+    if (maxWidth == -1) {
+        maxWidth = *(int32_t*)(s + 0x10);
+    }
+    const int32_t maxW = (int32_t)(int16_t)maxWidth;
+
+    auto firstCharW = [&](uint8_t ch) -> float {
+        return (lr[ch * 3] - ul[ch * 3]) * texW * scale * 100.0f;
+    };
+    auto nextCharW = [&](uint8_t ch) -> float {
+        return ((lr[ch * 3] - ul[ch * 3]) * texW + spacingR) * scale * 100.0f;
+    };
+    auto isAsciiAlpha = [](uint8_t c) -> bool {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+    };
+
+    // Preserve vanilla minimum-width guard for 1-2 character strings (glyph 111 = 'o')
+    const float minWf = (spacingR + (lr[111 * 3] - ul[111 * 3])) * texW * scale * 100.0f;
+    const int32_t minW = (int32_t)(int16_t)(int32_t)minWf;
+    const size_t totalLen = strlen(text);
+    if (totalLen == 1 && maxW < minW) return;
+    if (totalLen <= 2 && maxW < minW * 2) return;
+
+    using PushIntFn = void (*)(void*, int32_t);
+    const auto pushInt = reinterpret_cast<PushIntFn>(0x1001c1698UL);
+    void* lineWidthsArr = s + 0x38;
+    void* lineLengthsArr = s + 0x48;
+
+    const char* p = text;
+    while (*p != '\0') {
+        if (*p == '\n') {
+            while (*p == '\n') {
+                pushInt(lineWidthsArr, 0);
+                pushInt(lineLengthsArr, 0);
+                p++;
+            }
+            if (*p == '\0') {
+                pushInt(lineWidthsArr, maxW);
+                pushInt(lineLengthsArr, 0);
+                break;
+            }
+        }
+
+        const char* lineStart = p;
+        const uint8_t ch0 = (uint8_t)*lineStart;
+        float lineW = firstCharW(ch0);
+        const char* cur = lineStart + 1;
+        const char* breakPos = nullptr;
+        float breakW = 0.0f;
+        uint8_t c = 0;
+
+        if (lineW < (float)maxW) {
+            for (;;) {
+                // Allow break after a hyphen between two ASCII letters (matching 0x1001bc94b)
+                if ((uint8_t)*(cur - 1) == '-' && (cur - 2) >= text &&
+                    isAsciiAlpha((uint8_t)*(cur - 2)) && isAsciiAlpha((uint8_t)*cur)) {
+                    breakPos = cur - 1;
+                    breakW = lineW;
+                }
+                c = (uint8_t)*cur;
+                if (c == '\0' || c == '\n') {
+                    break;
+                }
+                lineW += nextCharW(c);
+                if (c == ' ') {
+                    breakPos = cur;
+                    breakW = lineW;
+                }
+                if (lineW >= (float)maxW) {
+                    break;
+                }
+                cur++;
+            }
+        } else {
+            cur = lineStart;
+            c = ch0;
+        }
+
+        if (c == '\0' || c == '\n') {
+            int32_t outW = (int32_t)std::ceil(lineW - 0.001f);
+            if (outW < 0) outW = 0;
+            pushInt(lineWidthsArr, outW);
+            pushInt(lineLengthsArr, (int32_t)(cur - lineStart));
+            p = (c == '\n') ? (cur + 1) : cur;
+        } else if (breakPos != nullptr) {
+            if (*breakPos == ' ') {
+                float w = breakW - nextCharW(' ');
+                int32_t outW = (int32_t)std::ceil(w - 0.001f);
+                if (outW < 0) outW = 0;
+                pushInt(lineLengthsArr, (int32_t)(breakPos - lineStart));
+                pushInt(lineWidthsArr, outW);
+                p = breakPos + 1;
+            } else {
+                int32_t outW = (int32_t)std::ceil(breakW - 0.001f);
+                if (outW < 0) outW = 0;
+                pushInt(lineLengthsArr, (int32_t)(breakPos - lineStart) + 1);
+                pushInt(lineWidthsArr, outW);
+                p = breakPos + 1;
+            }
+        } else {
+            // Single word wider than maxW: step back and hyphenate (matching 0x1001bc7ec)
+            if (cur <= lineStart) {
+                *(int32_t*)(s + 0x40) = 0;
+                *(int32_t*)(s + 0x50) = 0;
+                return;
+            }
+            cur--;
+            if (cur <= lineStart) {
+                *(int32_t*)(s + 0x40) = 0;
+                *(int32_t*)(s + 0x50) = 0;
+                return;
+            }
+            float w = lineW - nextCharW(c) - nextCharW((uint8_t)*cur) + nextCharW('-');
+            int32_t outW = (int32_t)std::ceil(w - 0.001f);
+            if (outW < 0) outW = 0;
+            pushInt(lineLengthsArr, -(int32_t)(cur - lineStart));
+            pushInt(lineWidthsArr, outW);
+            p = cur;
+        }
+    }
+}
+
+/*
   The layout mode, applied once
   ----------------------------------------------------------------------------------------------
   What the patch writes into the game for its own layout, or for layouts from .gui files
