@@ -455,3 +455,29 @@ original_bytes = [0x4C, 0x89, 0xF7, 0xF3, 0x0F, 0x10, 0x45, 0xD4]
 [[hooks.parameters]]
 source = "rbx"
 type = "pointer"
+
+# ==============================================================================
+# 6. C++ DETOUR: FLOATING-POINT WORD WRAPPING (CAurGUIStringInternal::WrapStrings)
+# ==============================================================================
+# Replaces CAurGUIStringInternal::WrapStrings (0x1001bc644) with floating-point
+# line width accumulation matching CAurGUIStringInternal::Draw, preventing text
+# from overflowing listbox borders behind scrollbars at non-integer FontScale
+# values (e.g. 16" MacBook Pro at 1728x1117 -> 1.034x).
+[[hooks]]
+address = 0x1001bc644
+type = "detour"
+function = "Hook_WrapStrings"
+original_bytes = [0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x53, 0x48, 0x83, 0xec, 0x38]
+[[hooks.parameters]]
+source = "rdi"
+type = "pointer"
+[[hooks.parameters]]
+source = "rsi"
+type = "pointer"
+
+# Jump directly to WrapStrings epilogue (0x1001bcae7) after Hook_WrapStrings runs.
+[[hooks]]
+address = 0x1001bc655
+type = "simple"
+original_bytes = [0x41, 0x89, 0xf7, 0x49, 0x89, 0xfc]
+replacement_bytes = [0xe9, 0x8d, 0x04, 0x00, 0x00, 0x90]
