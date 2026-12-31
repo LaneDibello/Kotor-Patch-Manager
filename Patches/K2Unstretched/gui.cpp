@@ -116,5 +116,5 @@ extern "C" void __cdecl resizeControl(char* frame, char* control) {
 
 // keep the map image, fog, markers and click targets aligned
 extern "C" void __cdecl scaleMap(float* x, const float* y) {
-    *x = min(*x, *y);
+    if (*x > *y) *x = *y;
 }
