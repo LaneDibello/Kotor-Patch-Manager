@@ -1,0 +1,50 @@
+[metadata]
+target_versions = ["777BEE235A9E8BDD9863F6741BC3AC54BB6A113B62B1D2E4D12BBE6DB963A914"]
+
+# attach custom buttons before StopLoadFromLayout releases the layout
+[[hooks]]
+address = 0x0090DA36
+type = "detour"
+function = "AttachGuiButtons"
+original_bytes = [0x8B, 0x55, 0xF4, 0x8B, 0x4A, 0x30]
+skip_original_bytes = false
+exclude_from_restore = []
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"
+
+# remove button callbacks before the game frees the controls
+[[hooks]]
+address = 0x0090CDCA
+type = "detour"
+function = "ReleaseGuiButtons"
+original_bytes = [0x8B, 0x4D, 0xDC, 0x83, 0xC1, 0x24]
+skip_original_bytes = false
+exclude_from_restore = []
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"
+
+# queue menu requests sent through PrintString
+[[hooks]]
+address = 0x007A4951
+type = "detour"
+function = "GuiScriptRequest"
+original_bytes = [0xC7, 0x45, 0xF0, 0x00, 0x00, 0x00, 0x00]
+skip_original_bytes = false
+exclude_from_restore = []
+[[hooks.parameters]]
+source = "ebp"
+type = "pointer"
+
+# open queued menus and check slider changes before updating panels
+[[hooks]]
+address = 0x0090FCF0
+type = "detour"
+function = "GuiUpdate"
+original_bytes = [0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x20]
+skip_original_bytes = false
+exclude_from_restore = []
+[[hooks.parameters]]
+source = "ecx"
+type = "pointer"

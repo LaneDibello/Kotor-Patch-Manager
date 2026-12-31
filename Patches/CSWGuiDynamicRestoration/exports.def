@@ -1,0 +1,8 @@
+EXPORTS
+    CSWGuiDynamicV1=CSWGuiDynamicV5
+    CSWGuiDynamicV2=CSWGuiDynamicV5
+    CSWGuiDynamicV5
+    GuiScriptRequest
+    GuiUpdate
+    AttachGuiButtons
+    ReleaseGuiButtons
