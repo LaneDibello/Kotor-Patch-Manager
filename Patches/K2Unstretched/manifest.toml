@@ -1,0 +1,12 @@
+[patch]
+id = "k2-unstretched"
+name = "K2 Unstretched"
+version = "1.5.0"
+author = "J"
+description = "Restores the GUI at it's original aspect ratio while keeping fullscreen backgrounds. Includes fixes for the map, minimap, and other misaligned UI elements."
+requires = []
+conflicts = ["k2-aspyr-map-aspect-fix"]
+
+[patch.supported_versions]
+kotor2_gog_aspyr = "777BEE235A9E8BDD9863F6741BC3AC54BB6A113B62B1D2E4D12BBE6DB963A914"
+kotor2_steam_aspyr = "6A522E71631DCEE93467BD2010F3B23D9145326E1E2E89305F13AB104DBBFFEF"

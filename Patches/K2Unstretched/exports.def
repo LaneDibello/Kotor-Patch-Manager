@@ -1,0 +1,6 @@
+EXPORTS
+    scalePanel
+    scaleControl
+    resizeControl
+    scaleMap
+    anchorActionDescription
