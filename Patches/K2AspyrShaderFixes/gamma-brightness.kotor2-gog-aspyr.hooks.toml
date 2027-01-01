@@ -1,0 +1,46 @@
+[metadata]
+target_versions = ["777BEE235A9E8BDD9863F6741BC3AC54BB6A113B62B1D2E4D12BBE6DB963A914"]
+
+# Remove Aspyr's +15 brightness offset (1/4)
+[[hooks]]
+address = 0x56B2F7
+type = "simple"
+original_bytes = [
+    0x83, 0xC0, 0x0F
+]
+replacement_bytes = [
+    0x83, 0xC0, 0x00
+]
+
+# Remove Aspyr's +15 brightness offset (2/4)
+[[hooks]]
+address = 0x56B302
+type = "simple"
+original_bytes = [
+    0x83, 0xC1, 0x0F
+]
+replacement_bytes = [
+    0x83, 0xC1, 0x00
+]
+
+# Remove Aspyr's +15 brightness offset (3/4)
+[[hooks]]
+address = 0x468C70
+type = "simple"
+original_bytes = [
+    0x83, 0xC1, 0x0F
+]
+replacement_bytes = [
+    0x83, 0xC1, 0x00
+]
+
+# Remove Aspyr's +15 brightness offset (4/4)
+[[hooks]]
+address = 0x468C7F
+type = "simple"
+original_bytes = [
+    0x83, 0xC0, 0x0F
+]
+replacement_bytes = [
+    0x83, 0xC0, 0x00
+]

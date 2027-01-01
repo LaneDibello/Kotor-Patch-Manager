@@ -1,0 +1,24 @@
+[metadata]
+target_versions = ["ED043D21A4578FD1C6F1557F0F72BDE5589BA3572A5B6F1A687ED9FEEAB49AC3"]
+
+# Remove Aspyr's +15 brightness offset from the shared gamma getter (1/2)
+[[hooks]]
+address = 0x81CE74E
+type = "simple"
+original_bytes = [
+    0x83, 0xC0, 0x0F
+]
+replacement_bytes = [
+    0x83, 0xC0, 0x00
+]
+
+# Remove Aspyr's +15 brightness offset from the gamma slider handler (2/2)
+[[hooks]]
+address = 0x82DC366
+type = "simple"
+original_bytes = [
+    0x8D, 0x43, 0x0F
+]
+replacement_bytes = [
+    0x8D, 0x43, 0x00
+]

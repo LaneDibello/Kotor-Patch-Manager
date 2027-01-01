@@ -1,0 +1,13 @@
+[metadata]
+target_versions = ["1C536C3EF2E8BED348B38934B381E3DC427F3EBEE21FADDFBD7524FBB2388D77"]
+
+# Keep the hilt texture-coordinate array enabled after particle drawing
+[[hooks]]
+address = 0x100083EF1
+type = "simple"
+original_bytes = [
+    0xE9, 0x60, 0x4A, 0x40, 0x00
+]
+replacement_bytes = [
+    0xC3, 0x90, 0x90, 0x90, 0x90
+]
