@@ -1,0 +1,16 @@
+!!ARBfp1.0
+OPTION ARB_fog_linear;
+
+ATTRIB v0 = fragment.color.primary;
+ATTRIB T0 = fragment.texcoord[0];
+ATTRIB T1 = fragment.texcoord[1];
+TEMP r0, r1, r2;
+
+TEX r0, T0, texture[0], 2D;
+TEX r1, T1, texture[1], 2D;
+ADD_SAT r2.rgb, v0, r1;
+MUL r0.a, v0, r0;
+MUL r0.rgb, r0, r2;
+
+MOV result.color, r0;
+END
